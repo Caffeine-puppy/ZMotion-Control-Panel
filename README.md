@@ -14,10 +14,10 @@ ZMotion Control Panel 是一款基于 C# 和 Windows Forms 的正运动（ZMotio
 
 ## 构建与运行
 
-当前仓库提供完整的项目源码。下载或克隆本仓库后，按以下步骤构建和运行。
+当前仓库提供项目说明。以下步骤适用于已经取得项目源码的读者。
 
 1. 在 Windows 上使用装有 **.NET 桌面开发**工作负载和 **.NET Framework 4.8 目标包**的 Visual Studio 打开 `ZmotionProject.sln`，然后还原 NuGet 包。这些依赖在 `ZmotionProject/packages.config` 中声明，包括 SunnyUI、SqlSugar 和 Newtonsoft.Json。
-2. 在 SQL Server 中准备 `zmotion` 数据库。GitHub 版默认使用 Windows 身份验证连接 `localhost`，也可通过环境变量 `ZMOTION_CONNECTION_STRING` 指定连接。原始工程的连接配置见 `ZmotionProject/Help/SqlHelp.cs`。程序启动时会读取配置表，需要提前建表并录入与设备匹配的参数。
+2. 在 SQL Server 中准备 `zmotion` 数据库，并在本地 `ZmotionProject/Help/SqlHelp.cs` 中配置连接字符串。程序启动时会读取配置表，需要提前建表并录入与设备匹配的参数。
 
    | 配置表 | 所需数据 |
    | --- | --- |
