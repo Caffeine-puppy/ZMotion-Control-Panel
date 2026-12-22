@@ -67,23 +67,48 @@ ZMotion Control Panel 是一款基于 C# 和 Windows Forms 的正运动（ZMotio
 
 ## 构建与运行
 
-1. 在 Windows 上使用装有 **.NET 桌面开发**工作负载和 **.NET Framework 4.8 目标包**的 Visual Studio 打开 [`ZmotionProject.sln`](ZmotionProject.sln)，然后还原 NuGet 包。这些依赖在 [`packages.config`](ZmotionProject/packages.config) 中声明，包括 SunnyUI、SqlSugar 和 Newtonsoft.Json。
-2. 在 SQL Server 中准备 `zmotion` 数据库。GitHub 公开版默认通过 Windows 身份验证连接 `localhost`，也可以在启动前设置环境变量 `ZMOTION_CONNECTION_STRING` 指定其他连接。若使用原始工程，请以本地 [`SqlHelp.cs`](ZmotionProject/Help/SqlHelp.cs) 的连接配置为准。程序启动时会读取配置表，需要提前建表并录入与设备匹配的参数。
+### 1. 还原依赖并生成项目
 
-   | 配置表 | 所需数据 |
-   | --- | --- |
-   | `zmotionConfig` | `mode` 分别为 `慢速`、`中速`、`高速` 的三条记录。字段定义见 [`SpeedConfigEntity.cs`](ZmotionProject/Entity/SpeedConfigEntity.cs)。 |
-   | `LimitHomeConfig` | 轴号 `2`、`3`、`4` 各一条记录。字段定义见 [`LimitHomeConfig.cs`](ZmotionProject/Entity/LimitHomeConfig.cs)。 |
+在 Windows 上使用安装了 **.NET 桌面开发** 工作负载和 **.NET Framework 4.8 目标包** 的 Visual Studio 打开 [`ZmotionProject.sln`](ZmotionProject.sln)。右键解决方案，选择 **还原 NuGet 程序包**，再生成解决方案。SunnyUI、SunnyUI.Common、SqlSugar 和 Newtonsoft.Json 的版本见 [`packages.config`](ZmotionProject/packages.config)。
 
-3. 生成项目，将 ZMotion SDK 的 `zauxdll.dll`、`zmotion.dll` 和非空的 `errorMessage.txt` 放到 `ZmotionProject.exe` 同目录。原生 DLL 的位数需与进程一致。错误码文件的每个有效行以十进制错误码开头，后接空格和说明。
-4. 启动程序，在 IP 下拉框中选择控制器并点击 **连接**。连接时程序会应用限位配置。发出运动指令前，核对轴号、脉冲当量、I/O 接线及输入反向设置。
+### 2. 准备运行文件
 
-### 配置表字段
+**仓库未包含正运动的两个原生 DLL，NuGet 也不会安装它们。** 请从 [正运动官网下载中心 · PC Library Files](https://www.zmotionglobal.com/download_list_21.html) 下载 Windows C Sharp 函数库，解压后从同一套库中取出 `zauxdll.dll` 和 `zmotion.dll`。
 
-| 数据表 | 查询依据 | 关键字段 |
+在 x64 Windows 上使用本工程默认的 `Any CPU` 配置时，按下表选择下载包。若修改过目标平台或“首选 32 位”设置，两个 DLL 都应与**应用进程**的位数一致。
+
+| 生成配置 | 官网下载项 | 默认输出目录 |
 | --- | --- | --- |
-| `zmotionConfig` | 按 `mode` 读取档位。界面“低速”对应数据库中的“慢速” | `TextBox_lspeed` 起始速度、`TextBox_speed` 运行速度、`TextBox_accel` 加速度、`TextBox_decel` 减速度、`TextBox_sramp` S 曲线、`TextBox_fast` 快速减速度 |
-| `LimitHomeConfig` | 按 `axisNum` 读取轴配置 | `axisType` 轴类型、`pulseNum` 脉冲当量、`forwardLimitIo` 正限位、`negativeLimitIo` 负限位、`homeIo` 原点。输入反向标志分别为 `forwardReversed`、`negativeReversed` 和 `homeReversed` |
+| Debug | Windows C Sharp (64) | `ZmotionProject\bin\Debug` |
+| Release（首选 32 位） | Windows C Sharp (32) | `ZmotionProject\bin\Release` |
+
+将两个 DLL 和仓库自带的 [`ZmotionProject/errorMessage.txt`](https://github.com/Caffeine-puppy/ZMotion-Control-Panel/blob/main/ZmotionProject/errorMessage.txt) **手动复制到当前输出目录**，与 `ZmotionProject.exe` 放在一起。项目不会自动复制错误码表。程序启动时会读取该文件，缺失或为空都会导致初始化失败。
+
+### 3. 配置 SQL Server
+
+GitHub 版默认使用 Windows 身份验证连接 `localhost` 上的 `zmotion` 数据库。使用其他实例时，在启动程序前设置环境变量 `ZMOTION_CONNECTION_STRING`，填入完整连接字符串。原始工程的连接方式以本地 [`SqlHelp.cs`](ZmotionProject/Help/SqlHelp.cs) 中的配置为准。
+
+主窗体在搜索控制器之前就会读取数据库。仓库未附建表脚本，请先建立以下两张表，均使用 `id`（`int`）作为自增主键，并录入与设备匹配的参数。
+
+| 配置表与字段定义 | 启动前准备的数据 |
+| --- | --- |
+| [`zmotionConfig`](ZmotionProject/Entity/SpeedConfigEntity.cs) | `mode` 为 `慢速`、`中速`、`高速` 的记录各一条。界面上的“低速”对应数据库中的“慢速”。 |
+| [`LimitHomeConfig`](ZmotionProject/Entity/LimitHomeConfig.cs) | `axisNum` 为 `2`、`3`、`4` 的记录各一条，分别对应 X、Y、Z 轴。 |
+
+#### 配置表字段
+
+| 数据表 | 字段 | 用途 |
+| --- | --- | --- |
+| `zmotionConfig` | `TextBox_lspeed`、`TextBox_speed` | 起始速度、运行速度 |
+| `zmotionConfig` | `TextBox_accel`、`TextBox_decel`、`TextBox_fast` | 加速度、减速度、快速减速度 |
+| `zmotionConfig` | `TextBox_sramp` | S 曲线参数 |
+| `LimitHomeConfig` | `axisType`、`pulseNum` | 轴类型、脉冲当量 |
+| `LimitHomeConfig` | `forwardLimitIo`、`negativeLimitIo`、`homeIo` | 正限位、负限位、原点的输入端口 |
+| `LimitHomeConfig` | `forwardReversed`、`negativeReversed`、`homeReversed` | 对应输入信号是否反向 |
+
+### 4. 启动与连接
+
+启动程序，在 IP 下拉框中选择控制器。**点击“连接”前**，核对轴号、脉冲当量、I/O 接线和输入反向设置。连接成功后，程序会立即向控制器下发限位和原点配置。
 
 ## 源码导航
 
